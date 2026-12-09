@@ -5,6 +5,18 @@ const STOPS=[[0,[59,111,216]],[12,[47,181,201]],[22,[90,200,90]],[32,[242,209,59
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const RAMP=Array.from({length:101},(_,v)=>{let a=STOPS[5],b=STOPS[6];for(let i=1;i<STOPS.length;i++)if(v<=STOPS[i][0]){a=STOPS[i-1];b=STOPS[i];break}const t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return a[1].map((c,k)=>Math.round(c+(b[1][k]-c)*t))});
 const col=s=>`rgb(${RAMP[Math.min(100,Math.max(0,Math.round(s)))]})`,lvl=s=>s<20?0:s<35?1:s<50?2:3;
+const MPH=0.621371; // km/h -> mph
+const UNITS={kmh:{l:'km/h',f:1},mph:{l:'mph',f:MPH},kt:{l:'kt',f:0.539957}};
+let unit='mph',STP,PK=null,CU={},shown=false;
+const cv=s=>Math.round(s*UNITS[unit].f);
+function num(id,v,suf,anim){const el=$('#'+id);if(CU[id])CU[id].kill();
+  if(anim&&window.gsap&&!RM){const o={v:0};el.textContent='0'+suf;
+    CU[id]=gsap.to(o,{v,duration:1.2,delay:.3,ease:'power2.out',onUpdate:()=>{el.textContent=Math.round(o.v)+suf},onComplete:()=>{el.textContent=v+suf}})}
+  else el.textContent=v+suf}
+function showUnits(anim=false){const u=UNITS[unit].l;
+  $('#unit').textContent=u;num('spd',cv(W.s),'',anim);num('gust',cv(W.g),' '+u,anim);
+  if(STP!==undefined){if(STP===null)$('#stpk').textContent='Open';else num('stpk',cv(STP),' '+u,anim)}
+  if(PK)$('#peak').textContent=`Windiest hour in the next 3 days: ${PK.t}, gusts ${cv(PK.g)} ${u}.`}
 const MOB=innerWidth<640,N=MOB?768:1152,HN=MOB?1024:2048,GW=N/3,GH=GW,G=3,NS=5,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mx=l=>(l+180)/360,my=a=>.5-Math.log(Math.tan(Math.PI/4+a*Math.PI/360))/(2*Math.PI),lg=x=>x*360-180,lt=y=>360/Math.PI*Math.atan(Math.exp((.5-y)*2*Math.PI))-90;
 let ROADW,RC,RS,ROADS=[],map,R=null,SB=null,SMP=null,H=null,BSRC,CO,blk,B1,B2,VX,VY,SP,SU,SV,SG,P=[],PS=1,idx=0,nowIdx=0,hr0=0,inited=false,probeLL=null,probe,timer=0,on=false,raf,last=0,frames=0,busy=false,encBusy=false,encDirty=false,W={s:18,d:240,g:28};
@@ -75,7 +87,7 @@ async function fetchSamples(){
       for(let k=0;k<3;k++){const b=document.createElement('button');b.type='button';b.textContent=k?new Date(H.time[Math.min(H.time.length-1,nowIdx+24*k)]).toLocaleDateString([],{weekday:'long'}):'Today';
         b.onclick=()=>{idx=Math.max(nowIdx,Math.min(+s.max,nowIdx-hr0+24*k+(k?12:0)));s.value=idx;apply()};dc.append(b)}
       const m=SMP[12].wind_gusts_10m;let pk=nowIdx;for(let i=nowIdx;i<=end;i++)if(m[i]>m[pk])pk=i;
-      $('#peak').textContent=`Windiest hour in the next 3 days: ${new Date(H.time[pk]).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})}, gusts ${Math.round(m[pk])} km/h.`}
+      PK={t:new Date(H.time[pk]).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}),g:m[pk]};showUnits()}
   }catch(e){SMP=null;$('#peak').textContent='Live wind unavailable. Showing a typical south-west breeze.'}
 }
 function apply(){
@@ -84,10 +96,10 @@ function apply(){
   W={s:Math.hypot(SU[12],SV[12]),d:(Math.atan2(SU[12],-SV[12])*180/Math.PI+540)%360,g:SG[12]};
   if(H)$('#tlabel').textContent=new Date(H.time[idx]).toLocaleString([],{weekday:'long',hour:'2-digit',minute:'2-digit'});
   {const t=$('#time');t.style.setProperty('--p',((idx-t.min)/((t.max-t.min)||1)*100)+'%')}
-  $('#spd').textContent=Math.round(W.s);$('#dirtxt').textContent=`${DIRS[Math.round(W.d/22.5)%16]} ${Math.round(W.d)}°`;
-  $('#arrow').style.transform=`rotate(${W.d+180}deg)`;$('#gust').textContent=`${Math.round(W.g)} km/h`;$('#cond').textContent=`${LAB[lvl(W.s)]} in open air`;
+  $('#dirtxt').textContent=`${DIRS[Math.round(W.d/22.5)%16]} ${Math.round(W.d)}°`;
+  $('#arrow').style.transform=`rotate(${W.d+180}deg)`;$('#cond').textContent=`${LAB[lvl(W.s)]} in open air`;
   document.querySelectorAll('#days button').forEach((b,k)=>b.setAttribute('aria-pressed',k===Math.floor((idx-nowIdx+hr0)/24)));
-  if(!R)return;buildVel();drawHeat();probeAt(probeLL||map.getCenter());frames=0;if(!on){on=true;last=performance.now();raf=requestAnimationFrame(tick)}
+  if(!R){showUnits();return}buildVel();{const an=!shown&&isOpen;shown=true;showUnits(an)}drawHeat();probeAt(probeLL||map.getCenter());frames=0;if(!on){on=true;last=performance.now();raf=requestAnimationFrame(tick)}
 }
 
 /* buildings -> blockage grid (in the same georeferenced space as the overlay) */
@@ -149,7 +161,7 @@ function buildVel(){
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const j=yy*GW+xx;if(!blk[j]&&SP[j]>m)m=SP[j]}
     SP[i]=m||W.s}
   let a=0,p=W.s;if(tot>40){for(let v=0;v<200;v++){a+=hs[v];if(a>=tot*.95){p=v;break}}}
-  $('#stpk').textContent=tot>40?Math.round(p)+' km/h':'Open';
+  STP=tot>40?p:null;
 }
 function drawHeat(){
   hoff.width=hoff.height=GW;const c=hoff.getContext('2d'),im=c.createImageData(GW,GH),d=im.data,ef=GW*.07;
@@ -186,9 +198,12 @@ function probeAt(ll){
   probe.setLngLat(ll).addTo(map);
   if(blk[i]){$('#pinlbl').textContent='Building';$('#sum').textContent='That spot is inside a building.';return}
   const s=SP[i],pc=Math.round((s/W.s-1)*100);
-  $('#pinlbl').textContent=`${Math.round(s)} km/h`;$('#dot').style.background=col(s);
-  $('#sum').textContent=`Here: ${Math.round(s)} km/h, ${LAB[lvl(s)]}. ${pc>5?pc+'% faster than open air.':pc<-5?Math.abs(pc)+'% slower than open air.':'About the same as open air.'}${ROADW[i]===2?' This is a bridge, fully exposed.':ROADW[i]===1?' On a road: air channels along it.':''}`;
+  $('#pinlbl').textContent=`${cv(s)} ${UNITS[unit].l}`;$('#dot').style.background=col(s);
+  $('#sum').textContent=`Here: ${cv(s)} ${UNITS[unit].l}, ${LAB[lvl(s)]}. ${pc>5?pc+'% faster than open air.':pc<-5?Math.abs(pc)+'% slower than open air.':'About the same as open air.'}${ROADW[i]===2?' This is a bridge, fully exposed.':ROADW[i]===1?' On a road: air channels along it.':''}`;
 }
+const ul=$('#units');
+Object.entries(UNITS).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.l;b.setAttribute('aria-pressed',k===unit);
+  b.onclick=()=>{unit=k;ul.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showUnits();if(probeLL)probeAt(probeLL)};ul.append(b)});
 const pl=$('#places');
 Object.entries(PLACES).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.n;b.setAttribute('aria-pressed',k==='male');
   b.onclick=()=>{pl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));probeLL=null;map.flyTo({center:v.c,zoom:16,essential:true})};pl.append(b)});
@@ -199,7 +214,7 @@ function setMenu(open,anim=true){
   isOpen=open;mb.setAttribute('aria-expanded',open);document.body.classList.toggle('menu-open',open);
   const ic=mb.firstElementChild,g=window.gsap&&anim&&!RM;ic.textContent=open?'close':'menu';
   if(g){gsap.killTweensOf(pn);gsap.fromTo(ic,{rotate:open?-90:90,scale:.6},{rotate:0,scale:1,duration:.4,ease:'back.out(2.5)'})}
-  if(open){pn.classList.remove('closed');
+  if(open){pn.classList.remove('closed');if(R)showUnits(true);   // numbers count up on open
     if(g){gsap.fromTo(pn,{y:28,autoAlpha:0,scale:.95,transformOrigin:'50% 100%'},{y:0,autoAlpha:1,scale:1,duration:.55,ease:'back.out(1.5)',clearProps:'transform'});
       gsap.from(pn.children,{y:16,autoAlpha:0,duration:.4,stagger:.06,delay:.12,ease:'power2.out',clearProps:'opacity,visibility,transform'});
       gsap.from('#panel .stat',{scale:.7,duration:.45,stagger:.08,delay:.25,ease:'back.out(2)',clearProps:'transform'})}
