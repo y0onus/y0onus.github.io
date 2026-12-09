@@ -58,7 +58,7 @@
   <div class="chips" id="places" role="group" aria-label="Place"></div>
 
   <section class="now" aria-live="polite">
-    <p class="big"><span id="spd">–</span><small>km/h</small></p>
+    <p class="big"><span id="spd">–</span><small id="unit">mph</small></p>
     <p class="cond" id="cond">Loading wind</p>
     <div class="stats">
       <div class="stat"><span class="ms" id="arrow">navigation</span><b id="dirtxt">–</b><span class="l">Wind from</span></div>
@@ -73,6 +73,7 @@
   <label class="time"><span id="tlabel">Now</span>
     <input id="time" type="range" min="0" max="0" value="0" aria-label="Forecast hour">
   </label>
+  <div class="chips" id="units" role="group" aria-label="Wind speed unit"></div>
 
   <div class="row">
     <button id="play" class="primary" type="button" aria-pressed="false"><span class="ms" id="picon">play_arrow</span><span id="plabel">Play next 3 days</span></button>
