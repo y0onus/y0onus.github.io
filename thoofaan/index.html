@@ -9,6 +9,320 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&family=Noto+Sans+Thaana:wght@600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
+  Sign up for free
+
+    free api to get wind infomation to use to draw wind maps
+
+    For drawing wind maps with animated wind particles (similar to Windy.com or earth.nullschool.net), I recommend starting with Open-Meteo. It provides free wind speed and direction data that you can render on a map.
+
+    Here are the best free data sources.
+    1. Best free wind APIs
+    Open-Meteo 🌤🌍 (@open_meteo) on X
+     
+
+    1. 
+    Open-Meteo Best choice
+
+        Free for non-commercial use
+
+        No API key required
+
+        Global weather coverage
+
+        Wind speed and direction
+
+        Forecasts up to 16 days
+
+    API documentation  · Website 
+    GitHub
+    +1
+    File:US-NationalWeatherService-Logo.svg - Wikimedia Commons
+     
+
+    2. 
+    NOAA GFS
+
+        Free global weather model data
+
+        Gridded wind data
+
+        U/V wind components
+
+        Good for large-scale wind maps
+
+    More technical: you need to process GRIB2 data.
+
+    NOAA GFS data  · Documentation 
+    NCEI
+    Weather Map | OpenWeather
+     
+
+    3. 
+    OpenWeather
+
+        Free tier with daily API limits
+
+        Wind speed and direction
+
+        Current weather and forecasts
+
+        Requires API key
+    API documentation 
+    openweathermap.org
+    2. Open-Meteo API example
+
+    You can get wind information with a simple HTTP request.
+
+    For example, wind data around Malé, Maldives:
+
+    API URL:
+    text
+
+    https://api.open-meteo.com/v1/forecast?latitude=4.1755&longitude=73.5093&hourly=wind_speed_10m,wind_direction_10m,wind_speed_80m,wind_direction_80m&forecast_days=3
+
+    It returns JSON similar to:
+    json
+
+    {
+      "hourly": {
+        "time": ["2026-12-09T08:00"],
+        "wind_speed_10m": [18.5],
+        "wind_direction_10m": [240],
+        "wind_speed_80m": [25.2],
+        "wind_direction_80m": [245]
+      }
+    }
+
+    The values above are illustrative.
+
+    Documentation: Open-Meteo API parameters .
+    3. How to draw animated wind maps
+    wind arrows / direction flow not working on myphone app @ Windy Community
+     
+    Earth: Wizualizacja wiatrów i pogody w czasie rzeczywistym | Cogimator – Katalog stron
+     
+    FlowRenderer | References | ArcGIS Maps SDK for JavaScript
+     
+
+    For an animated wind map, I recommend this architecture:
+
+    Wind data API
+
+    Open-Meteo / NOAA GFS
+
+    Wind vector processing
+
+    Calculate U/V components
+
+    Map rendering
+
+    MapLibre GL JS / WebGL / Canvas
+
+    Animated wind particles
+
+    Particle movement following wind vectors
+    Useful JavaScript libraries
+
+        MapLibre GL JS — map rendering. Website 
+
+        deck.gl — GPU-powered visualizations. Website 
+
+        wind-js — wind particle visualization. GitHub 
+
+        Leaflet — lightweight maps. Website 
+    4. Important: Wind speed vs U/V components
+
+    For animated wind maps, you should ideally work with U/V components.
+
+        U = east-west wind velocity.
+
+        V = north-south wind velocity.
+
+    You can convert wind speed and meteorological wind direction into components:
+    javascript
+
+    const radians = direction * Math.PI / 180;
+
+    const u = -speed * Math.sin(radians);
+    const v = -speed * Math.cos(radians);
+
+    This gives you the vector needed to move particles across your map.
+    5. What kind of wind map are you building?
+
+    I can help you build the data pipeline and rendering implementation.
+
+    1. What type of wind map?
+    Global animated wind map (like Windy)
+    Regional wind map (country or ocean)
+    Wind speed and direction heatmap
+    Marine wind map for ocean and sailing
+
+    2. What technology?
+    JavaScript + MapLibre GL
+    React + MapLibre GL
+    Python
+    Other
+
+    3. What data do you need?
+    Real-time + forecast
+    Forecast only
+    Historical + real-time
+
+    My recommendation: Open-Meteo + MapLibre GL + WebGL wind particles. This is a good starting point for building your own Windy-style visualization.
+
+    give me the code to put in <head/> to make link show banner and fav and discrption and name 
+
+
+    the project is thoofaan it simulates the cyclone hitting maldives around buildings and studf
+
+    For THOOFAAN, I'd make the link preview look like a professional cyclone simulation platform, with a dramatic satellite-style cyclone image, the project name, and a description explaining that it simulates cyclone impacts across the Maldives.
+
+    Paste this inside your existing <head>:
+
+
+    <!-- THOOFAAN - Website Metadata -->
+    <title>THOOFAAN | Maldives Cyclone Impact Simulator</title>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="application-name" content="THOOFAAN" />
+    <meta name="author" content="THOOFAAN Project" />
+    <meta name="description" content="THOOFAAN is an interactive cyclone impact simulation platform for the Maldives. Visualize cyclone paths, wind intensity, storm impacts, and potential damage to buildings and communities." />
+
+    <meta name="keywords" content="THOOFAAN, Maldives, cyclone simulation, tropical cyclone, wind map, storm surge, Maldives disaster simulation, building impact, climate visualization" />
+
+    <!-- Theme -->
+    <meta name="theme-color" content="#071525" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+
+    <!-- Open Graph: WhatsApp, Facebook, Discord, LinkedIn -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="THOOFAAN" />
+    <meta property="og:title" content="THOOFAAN | Maldives Cyclone Impact Simulator" />
+    <meta property="og:description" content="What happens when a cyclone hits the Maldives? Explore interactive cyclone simulations, wind patterns, and potential impacts on buildings and communities." />
+    <meta property="og:image" content="https://YOUR-DOMAIN.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="THOOFAAN - Cyclone impact simulation over the Maldives" />
+    <meta property="og:url" content="https://YOUR-DOMAIN.com/" />
+
+    <!-- X / Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="THOOFAAN | Maldives Cyclone Impact Simulator" />
+    <meta name="twitter:description" content="Simulating cyclone paths, wind intensity, and potential impacts on the Maldives." />
+    <meta name="twitter:image" content="https://YOUR-DOMAIN.com/og-image.jpg" />
+
+    Images you need
+
+    You need two image files:
+    Cyclone Freddy named longest tropical cyclone on record
+     
+
+    og-image.jpg
+
+    1200 × 630 px. Social sharing banner.
+    Typhoon path Vector Icons free download in SVG, PNG Format
+     
+
+    favicon.png
+
+    512 × 512 px. Browser tab icon.
+
+    Replace YOUR-DOMAIN.com with your actual deployed domain. The images must be publicly accessible over HTTPS.
+    What the shared link will look like
+    MODIS Web
+     
+    THOOFAAN
+
+    Maldives Cyclone Impact Simulator
+
+    Explore cyclone paths, wind intensity and potential impacts on buildings and communities across the Maldives.
+
+    YOUR-DOMAIN.COM
+
+    This is a conceptual preview; the actual appearance depends on the social platform.
+
+    One important thing: After deploying, social platforms may cache the old preview. You can test and refresh it using the Facebook Sharing Debugger .
+
+    Also, I recommend describing THOOFAAN as a simulation, not an official cyclone forecasting or warning service. That distinction matters when people view potentially dangerous weather scenarios.
+
+    https://github.com/y0onus/y0onus.github.io/blob/main/Screenshot%202026-12-09%20at%2008.31.19_6393773a-ed4a-4302-9380-5505c4d3b571(1).jpg?raw=true
+
+
+    this the pic
+
+    Perfect! Use that image as the THOOFAAN social sharing banner.
+
+    Replace the og:image and twitter:image values with your GitHub image URL:
+
+
+    <!-- THOOFAAN Social Preview Image -->
+    <meta property="og:image" content="https://github.com/y0onus/y0onus.github.io/blob/main/Screenshot%202026-12-09%20at%2008.31.19_6393773a-ed4a-4302-9380-5505c4d3b571(1).jpg?raw=true" />
+
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://github.com/y0onus/y0onus.github.io/blob/main/Screenshot%202026-12-09%20at%2008.31.19_6393773a-ed4a-4302-9380-5505c4d3b571(1).jpg?raw=true" />
+
+    My recommendation: For better reliability, use GitHub's raw image URL or host the image directly in your website repository as /og-image.jpg.
+
+    Then test your link using the OpenGraph preview tester  to see how it appears when shared on WhatsApp, Facebook and Discord.
+
+    and logo as https://em-content.zobj.net/source/apple/33/cloud-with-tornado_1f32a.png
+
+    Great! Use the cloud-with-tornado emoji as the THOOFAAN favicon and app icon.
+
+    Add these inside your <head>:
+
+
+    <!-- THOOFAAN Favicon & App Icon -->
+    <link
+      rel="icon"
+      type="image/png"
+      href="https://em-content.zobj.net/source/apple/33/cloud-with-tornado_1f32a.png"
+    />
+
+    <link
+      rel="shortcut icon"
+      href="https://em-content.zobj.net/source/apple/33/cloud-with-tornado_1f32a.png"
+    />
+
+    <link
+      rel="apple-touch-icon"
+      href="https://em-content.zobj.net/source/apple/33/cloud-with-tornado_1f32a.png"
+    />
+
+    <meta name="application-name" content="THOOFAAN" />
+    <meta name="theme-color" content="#071525" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<meta name="application-name" content="THOOFAAN" />
+<meta name="author" content="THOOFAAN Project" />
+<meta name="description" content="THOOFAAN is an interactive cyclone impact simulation platform for the Maldives. Visualize cyclone paths, wind intensity, storm impacts, and potential damage to buildings and communities." />
+
+<meta name="keywords" content="THOOFAAN, Maldives, cyclone simulation, tropical cyclone, wind map, storm surge, Maldives disaster simulation, building impact, climate visualization" /><!-- Open Graph: WhatsApp, Facebook, Discord, LinkedIn -->
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="THOOFAAN" />
+<meta property="og:title" content="THOOFAAN | Maldives Cyclone Impact Simulator" />
+<meta property="og:description" content="What happens when a cyclone hits the Maldives? Explore interactive cyclone simulations, wind patterns, and potential impacts on buildings and communities." />
+<meta property="og:image" content="https://YOUR-DOMAIN.com/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="THOOFAAN - Cyclone impact simulation over the Maldives" />
+<meta property="og:url" content="https://YOUR-DOMAIN.com/" />
+
+<!-- X / Twitter -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="THOOFAAN | Maldives Cyclone Impact Simulator" />
+<meta name="twitter:description" content="Simulating cyclone paths, wind intensity, and potential impacts on the Maldives." />
+<meta name="twitter:image" content="https://YOUR-DOMAIN.com/og-image.jpg" />
+
 </head>
 <body class="menu-open">
 <div id="map" role="application" aria-label="Map of the Maldives with simulated wind"></div>
