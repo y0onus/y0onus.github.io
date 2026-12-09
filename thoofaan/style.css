@@ -8,7 +8,7 @@ html,body{height:100%;margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"S
 .logo{position:absolute;z-index:6;top:14px;left:50%;transform:translateX(-50%);font:600 30px/1.2 "Noto Sans Thaana","MV Boli","Faruma",system-ui,sans-serif;color:#fff;pointer-events:none}
 .panel{top:12px;left:12px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 206px);overflow:auto;padding:28px 24px 24px;border-radius:32px;display:flex;flex-direction:column;gap:24px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
 .panel>*{flex:none}
-#places{order:-2}#units{order:-1}
+#search{order:-3}#places{order:-2}#units{order:-1}
 @media(max-width:640px){.panel{top:auto;bottom:190px;max-height:calc(100% - 250px);padding:20px 18px 18px;gap:14px}
 .big{font-size:60px}.stats{margin:14px 0 8px}.stat{padding:10px 4px}.verdict{padding:12px 14px}.time span{margin-bottom:0}input[type=range]{height:40px}}
 .panel.closed{opacity:0;visibility:hidden;pointer-events:none}
@@ -64,3 +64,18 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .how{bottom:44px}
 .how .fab{position:static;transform:none;width:100%;height:48px;margin-top:6px;justify-content:center;box-shadow:none;background:var(--fill)}
 .foot{bottom:8px}
+
+/* search */
+.field{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:24px;background:var(--fill);color:var(--ink2)}
+.field:focus-within{outline:3px solid var(--tint);outline-offset:2px}
+.field input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
+.field input:focus,.field input:focus-visible{outline:0}
+.field input::placeholder{color:var(--ink2)}
+.sugg{list-style:none;margin:8px 0 0;padding:6px;border-radius:20px;background:#fff;border:1px solid var(--line)}
+.sugg li{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-radius:14px;cursor:pointer}
+.sugg li.on,.sugg li:hover{background:var(--fill)}
+.sugg .ms{flex:none;font-size:22px;color:var(--ink2)}
+.sugg b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.sugg small{display:block;font-size:12.5px;color:var(--ink2)}
+.sugg li.empty{justify-content:center;color:var(--ink2);font-size:14px;cursor:default}
+.sugg li.empty:hover{background:transparent}
