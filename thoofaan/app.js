@@ -83,13 +83,17 @@ async function fetchSamples(){
     const a=Array.isArray(j)?j:[j];SMP=a.map(o=>o.hourly);H=SMP[0];
     if(!inited){inited=true;idx=nowIdx=Math.max(0,H.time.indexOf((a[0].current.time||'').slice(0,13)+':00'));hr0=new Date(H.time[nowIdx]).getHours();
       const end=Math.min(H.time.length-1,nowIdx+72),s=$('#time');s.min=nowIdx;s.max=end;s.value=idx;
-      const dc=$('#days');dc.textContent='';
-      for(let k=0;k<3;k++){const b=document.createElement('button');b.type='button';b.textContent=k?new Date(H.time[Math.min(H.time.length-1,nowIdx+24*k)]).toLocaleDateString([],{weekday:'long'}):'Today';
-        b.onclick=()=>{idx=Math.max(nowIdx,Math.min(+s.max,nowIdx-hr0+24*k+(k?12:0)));s.value=idx;apply()};dc.append(b)}
+      {const tk=$('#tticks');tk.textContent='';const add=(t,p)=>{const e=document.createElement('span');e.textContent=t;e.style.left=p+'%';tk.append(e)};add('Now',0);
+        for(let i=nowIdx+1;i<=end;i++){const d=new Date(H.time[i]),p=(i-nowIdx)/(end-nowIdx)*100;if(d.getHours()===0&&p>14&&p<94)add(d.toLocaleDateString([],{weekday:'short'}),p)}}
       const m=SMP[12].wind_gusts_10m;let pk=nowIdx;for(let i=nowIdx;i<=end;i++)if(m[i]>m[pk])pk=i;
       PK={t:new Date(H.time[pk]).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}),g:m[pk]};showUnits()}
+    strip();
   }catch(e){SMP=null;$('#peak').textContent='Live wind unavailable. Showing a typical south-west breeze.'}
 }
+function strip(){   // timeline track shows the wind colour for every hour
+  const s=$('#time'),m=SMP&&SMP[12];if(!m)return;const a=+s.min,b=+s.max,st=[];
+  for(let i=a;i<=b;i++)st.push(`${col(m.wind_speed_10m[i])} ${((i-a)/((b-a)||1)*100).toFixed(1)}%`);
+  s.style.setProperty('--strip',`linear-gradient(90deg,${st.join(',')})`)}
 function apply(){
   SU=[];SV=[];SG=[];
   for(let k=0;k<NS*NS;k++){const h=SMP&&SMP[k],s=h?h.wind_speed_10m[idx]:18,t=((h?h.wind_direction_10m[idx]:240)+180)*Math.PI/180;SU.push(Math.sin(t)*s);SV.push(-Math.cos(t)*s);SG.push(h?h.wind_gusts_10m[idx]:28)}
@@ -98,7 +102,6 @@ function apply(){
   {const t=$('#time');t.style.setProperty('--p',((idx-t.min)/((t.max-t.min)||1)*100)+'%')}
   $('#dirtxt').textContent=`${DIRS[Math.round(W.d/22.5)%16]} ${Math.round(W.d)}°`;
   $('#arrow').style.transform=`rotate(${W.d+180}deg)`;$('#cond').textContent=`${LAB[lvl(W.s)]} in open air`;
-  document.querySelectorAll('#days button').forEach((b,k)=>b.setAttribute('aria-pressed',k===Math.floor((idx-nowIdx+hr0)/24)));
   if(!R){showUnits();return}buildVel();{const an=!shown&&isOpen;shown=true;showUnits(an)}drawHeat();probeAt(probeLL||map.getCenter());frames=0;if(!on){on=true;last=performance.now();raf=requestAnimationFrame(tick)}
 }
 
@@ -245,7 +248,6 @@ qi.addEventListener('keydown',e=>{const n=items.length;
   else if(e.key==='Escape')closeS()});
 document.addEventListener('click',e=>{if(!$('#search').contains(e.target))closeS()});
 let pend=0;$('#time').addEventListener('input',e=>{idx=+e.target.value;cancelAnimationFrame(pend);pend=requestAnimationFrame(apply)});
-$('#play').onclick=function(){const p=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',p);$('#plabel').textContent=p?'Pause':'Play next 3 days';$('#picon').textContent=p?'pause':'play_arrow';clearInterval(timer);if(p&&H)timer=setInterval(()=>{const t=$('#time');idx=idx>=+t.max?nowIdx:idx+1;t.value=idx;apply()},700)};
 const pn=$('#panel'),mb=$('#menu');let isOpen=true;
 function setMenu(open,anim=true){
   isOpen=open;mb.setAttribute('aria-expanded',open);document.body.classList.toggle('menu-open',open);
@@ -261,5 +263,4 @@ function setMenu(open,anim=true){
 }
 mb.onclick=()=>setMenu(!isOpen);
 MOB?setMenu(false,false):setMenu(true);
-$('#locate').onclick=()=>navigator.geolocation?.getCurrentPosition(p=>{probeLL=null;map.flyTo({center:[p.coords.longitude,p.coords.latitude],zoom:16})},()=>{$('#sum').textContent='Location is off. Pick a place above instead.'});
 initMap();
