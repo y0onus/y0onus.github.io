@@ -10,7 +10,7 @@ const UNITS={kmh:{l:'km/h',f:1},mph:{l:'mph',f:MPH},kt:{l:'kt',f:0.539957}};
 let unit='mph',STP,PK=null,CU={},shown=false;
 const cv=s=>Math.round(s*UNITS[unit].f);
 function num(id,v,suf,anim){const el=$('#'+id);if(CU[id])CU[id].kill();
-  if(anim&&window.gsap&&!RM){const o={v:0};el.textContent='0'+suf;
+  if(anim&&window.gsap){const o={v:0};el.textContent='0'+suf;
     CU[id]=gsap.to(o,{v,duration:1.2,delay:.3,ease:'power2.out',onUpdate:()=>{el.textContent=Math.round(o.v)+suf},onComplete:()=>{el.textContent=v+suf}})}
   else el.textContent=v+suf}
 function showUnits(anim=false){const u=UNITS[unit].l;
@@ -207,6 +207,43 @@ Object.entries(UNITS).forEach(([k,v])=>{const b=document.createElement('button')
 const pl=$('#places');
 Object.entries(PLACES).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.n;b.setAttribute('aria-pressed',k==='male');
   b.onclick=()=>{pl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));probeLL=null;map.flyTo({center:v.c,zoom:16,essential:true})};pl.append(b)});
+/* search: atolls + islands, with live suggestions */
+const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const ATOLLS=[['Haa Alif Atoll','ihavandhippolhu north thiladhunmathi',73,6.95],['Haa Dhaalu Atoll','south thiladhunmathi',73.07,6.6],['Shaviyani Atoll','north miladhunmadulu',73.35,6.2],['Noonu Atoll','south miladhunmadulu',73.4,5.85],['Raa Atoll','north maalhosmadulu',72.95,5.55],['Baa Atoll','south maalhosmadulu',73,5.1],['Lhaviyani Atoll','faadhippolhu',73.45,5.45],['Kaafu Atoll','male north south',73.5,4.2],['Alif Alif Atoll','north ari',72.85,4.15],['Alif Dhaal Atoll','south ari',72.8,3.7],['Vaavu Atoll','felidhoo',73.45,3.5],['Meemu Atoll','mulaku',73.5,3],['Faafu Atoll','north nilandhe',72.95,3.15],['Dhaalu Atoll','south nilandhe',72.95,2.8],['Thaa Atoll','kolhumadulu',73.1,2.3],['Laamu Atoll','hadhdhunmathi',73.4983,1.8286],['Gaafu Alif Atoll','north huvadhu',73.4,.65],['Gaafu Dhaalu Atoll','south huvadhu',73.15,.5],['Gnaviyani Atoll','fuvahmulah',73.4235,-.2985],['Addu Atoll','addu city seenu',73.1,-.65]];
+const ISLES=[['Malé','Kaafu Atoll',...PLACES.male.c],['Hulhumalé','Kaafu Atoll',...PLACES.hulhumale.c],['Maafushi','Kaafu Atoll',73.4907,3.9421],['Kulhudhuffushi','Haa Dhaalu Atoll',...PLACES.kulhudhuffushi.c],['Naifaru','Lhaviyani Atoll',73.3667,5.4442],['Eydhafushi','Baa Atoll',73.0711,5.1017],['Mahibadhoo','Alif Dhaal Atoll',72.9703,3.7739],['Thinadhoo','Gaafu Dhaalu Atoll',72.9964,.5328],['Hithadhoo','Addu Atoll',73.0867,-.6],['Fuvahmulah','Gnaviyani Atoll',73.4235,-.2985]];
+const LOCAL=[...ATOLLS.map(([n,al,x,y])=>({n,sub:'Atoll',k:nz(n+' '+al),c:[x,y],z:10,ic:'workspaces'})),...ISLES.map(([n,s,x,y])=>({n,sub:s,k:nz(n+' '+s),c:[x,y],z:16,ic:'location_on'}))];
+function lsearch(q){const tk=q.split(/\s+/),out=[];
+  for(const it of LOCAL){const nm=nz(it.n),w=it.k.split(' ');
+    const s=nm.startsWith(q)?0:tk.every(t=>w.some(x=>x.startsWith(t)))?1:it.k.includes(q)?2:-1;if(s>=0)out.push([s,it])}
+  return out.sort((a,b)=>a[0]-b[0]).slice(0,5).map(a=>a[1])}
+const qi=$('#q'),sg=$('#sugg');let items=[],act=-1,tmr=0,ctl=null,tok=0;
+function closeS(){sg.hidden=true;act=-1;qi.setAttribute('aria-expanded','false');qi.removeAttribute('aria-activedescendant')}
+function render(msg){sg.textContent='';act=-1;qi.removeAttribute('aria-activedescendant');
+  items.forEach((it,i)=>{const li=document.createElement('li'),ic=document.createElement('span'),tx=document.createElement('span'),b=document.createElement('b'),s=document.createElement('small');
+    li.id='s'+i;li.setAttribute('role','option');ic.className='ms';ic.textContent=it.ic;b.textContent=it.n;s.textContent=it.sub;tx.append(b,s);li.append(ic,tx);
+    li.onmousedown=e=>e.preventDefault();li.onclick=()=>go(it);sg.append(li)});
+  if(!items.length&&msg){const li=document.createElement('li');li.className='empty';li.setAttribute('role','presentation');li.textContent=msg;sg.append(li)}
+  const show=Boolean(items.length||msg);sg.hidden=!show;qi.setAttribute('aria-expanded',String(show))}
+function go(it){closeS();qi.value=it.n;qi.blur();tok++;clearTimeout(tmr);
+  pl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',false));probeLL=null;
+  map.flyTo({center:it.c,zoom:it.z,essential:true});if(MOB)setMenu(false)}
+async function remote(q){ctl?.abort();ctl=new AbortController();
+  try{const j=await(await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=15&language=en&format=json&countryCode=MV`,{signal:ctl.signal})).json();
+    return(j.results||[]).filter(r=>r.country_code==='MV').map(r=>({n:r.name,sub:r.admin1||'Maldives',c:[r.longitude,r.latitude],z:16,ic:'location_on'}))}catch(e){return[]}}
+qi.addEventListener('input',()=>{const raw=qi.value.trim(),q=nz(raw);tok++;clearTimeout(tmr);
+  if(!q){items=[];render();return}
+  items=lsearch(q);render();if(q.length<2)return;
+  const my=tok;tmr=setTimeout(async()=>{const r=await remote(raw);if(my!==tok)return;const seen=new Set(items.map(i=>nz(i.n)+'|'+nz(i.sub)));
+    const extra=r.filter(i=>{const k=nz(i.n)+'|'+nz(i.sub);if(seen.has(k))return false;seen.add(k);
+      return!items.some(l=>nz(l.n)===nz(i.n)&&Math.abs(l.c[0]-i.c[0])<.1&&Math.abs(l.c[1]-i.c[1])<.1)});
+    items=items.concat(extra).slice(0,7);render('No islands or atolls found')},250)});
+qi.addEventListener('focus',()=>{if(items.length)render()});
+qi.addEventListener('keydown',e=>{const n=items.length;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!n)return;e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+n)%n;
+    [...sg.children].forEach((li,i)=>li.classList.toggle('on',i===act));const li=sg.children[act];qi.setAttribute('aria-activedescendant',li.id);li.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){if(n){e.preventDefault();go(items[Math.max(0,act)])}}
+  else if(e.key==='Escape')closeS()});
+document.addEventListener('click',e=>{if(!$('#search').contains(e.target))closeS()});
 let pend=0;$('#time').addEventListener('input',e=>{idx=+e.target.value;cancelAnimationFrame(pend);pend=requestAnimationFrame(apply)});
 $('#play').onclick=function(){const p=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',p);$('#plabel').textContent=p?'Pause':'Play next 3 days';$('#picon').textContent=p?'pause':'play_arrow';clearInterval(timer);if(p&&H)timer=setInterval(()=>{const t=$('#time');idx=idx>=+t.max?nowIdx:idx+1;t.value=idx;apply()},700)};
 const pn=$('#panel'),mb=$('#menu');let isOpen=true;
