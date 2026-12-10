@@ -3,9 +3,15 @@ const $=s=>document.querySelector(s);
 const PLACES={male:{n:'Malé',c:[73.5093,4.1755]},hulhumale:{n:'Hulhumalé',c:[73.5406,4.2133]},laamu:{n:'Laamu',c:[73.4983,1.8286]},kulhudhuffushi:{n:'Kulhudhuffushi',c:[73.07,6.62]}};
 const STOPS=[[0,[59,111,216]],[12,[47,181,201]],[22,[90,200,90]],[32,[242,209,59]],[42,[240,121,43]],[52,[229,23,63]],[65,[176,18,154]]],LAB=['Calm','Medium','Strong','Dangerous'];
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-const RAMP=Array.from({length:101},(_,v)=>{let a=STOPS[5],b=STOPS[6];for(let i=1;i<STOPS.length;i++)if(v<=STOPS[i][0]){a=STOPS[i-1];b=STOPS[i];break}const t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return a[1].map((c,k)=>Math.round(c+(b[1][k]-c)*t))});
+const mkRamp=ST=>Array.from({length:101},(_,v)=>{let a=ST[ST.length-2],b=ST[ST.length-1];for(let i=1;i<ST.length;i++)if(v<=ST[i][0]){a=ST[i-1];b=ST[i];break}const t=Math.max(0,Math.min(1,(v-a[0])/(b[0]-a[0])));return a[1].map((c,k)=>Math.round(c+(b[1][k]-c)*t))}),RAMP=mkRamp(STOPS);
 const col=s=>`rgb(${RAMP[Math.min(100,Math.max(0,Math.round(s)))]})`,lvl=s=>s<20?0:s<35?1:s<50?2:3;
 const MPH=0.621371; // km/h -> mph
+
+/* indicators: each one has its own colour scale */
+const MODES={wind:{n:'Wind Speed',st:STOPS,k:1,lab:LAB}};
+for(const m of Object.values(MODES))m.ramp=mkRamp(m.st);
+function arrowRot(){const b=map?map.getBearing():0,a=$('#arrow'),c=$('#cmp .ms');   // arrows follow the map when it is rotated
+  if(a)a.style.transform=`rotate(${W.d+180-b}deg)`;if(c)c.style.transform=`rotate(${-b}deg)`}
 const UNITS={kmh:{l:'km/h',f:1},mph:{l:'mph',f:MPH},kt:{l:'kt',f:0.539957}};
 let unit='mph',STP,PK=null,CU={},shown=false;
 const cv=s=>Math.round(s*UNITS[unit].f);
@@ -16,8 +22,8 @@ function num(id,v,suf,anim){const el=$('#'+id);if(CU[id])CU[id].kill();
 function showUnits(anim=false){const u=UNITS[unit].l;
   $('#unit').textContent=u;num('spd',cv(W.s),'',anim);num('gust',cv(W.g),' '+u,anim);
   if(STP!==undefined){if(STP===null)$('#stpk').textContent='Open';else num('stpk',cv(STP),' '+u,anim)}
-  if(PK)$('#peak').textContent=`Windiest hour in the next 3 days: ${PK.t}, gusts ${cv(PK.g)} ${u}.`}
-const MOB=innerWidth<640,N=MOB?768:1152,HN=MOB?1024:2048,GW=N/3,GH=GW,G=3,NS=5,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+const MOB=innerWidth<640,N=MOB?600:900,HN=MOB?512:1024,GW=N/3,GH=GW,G=3,NS=7,NC=24,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mx=l=>(l+180)/360,my=a=>.5-Math.log(Math.tan(Math.PI/4+a*Math.PI/360))/(2*Math.PI),lg=x=>x*360-180,lt=y=>360/Math.PI*Math.atan(Math.exp((.5-y)*2*Math.PI))-90;
 let ROADW,RC,RS,ROADS=[],map,R=null,SB=null,SMP=null,H=null,BSRC,CO,blk,B1,B2,VX,VY,SP,SU,SV,SG,P=[],PS=1,idx=0,nowIdx=0,hr0=0,inited=false,probeLL=null,probe,timer=0,on=false,raf,last=0,frames=0,busy=false,encBusy=false,encDirty=false,W={s:18,d:240,g:28};
 const mk=()=>document.createElement('canvas'),fxc=mk(),fx=fxc.getContext('2d'),hcv=mk(),hx=hcv.getContext('2d'),hoff=mk(),off=mk(),octx=off.getContext('2d',{willReadFrequently:true});
@@ -29,12 +35,22 @@ function gray(v){
     const y=Math.round((.3*r+.59*g+.11*b)*.92);return `rgba(${y},${y},${y},${a})`}
   return Array.isArray(v)?v.map(gray):v}
 
+/* simple wave pattern for the sea: staggered wavy dashes, tiled */
+function seaTex(layers){
+  const ws=layers.filter(l=>l['source-layer']==='water'&&l.type==='fill');if(!ws.length)return;
+  const S=96,c=mk();c.width=c.height=S;const x=c.getContext('2d');
+  x.lineCap='round';x.lineJoin='round';x.strokeStyle='rgba(255,255,255,.24)';x.lineWidth=1.8;
+  const seg=(x0,y0)=>{x.beginPath();for(let t=0;t<=48;t+=2){const px=x0+t,py=y0+3.2*Math.sin(t/48*2*Math.PI);t?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()};
+  for(const dx of[-S,0,S])for(const dy of[-S,0,S]){x.save();x.translate(dx,dy);seg(24,24);seg(72,72);x.restore()}   // second row is offset half a tile
+  map.addImage('sea-tex',x.getImageData(0,0,S,S),{pixelRatio:2});
+  const w=ws[ws.length-1];
+  map.addLayer({id:'sea-tex',type:'fill',source:w.source,'source-layer':'water',...(w.filter?{filter:w.filter}:{}),paint:{'fill-pattern':'sea-tex','fill-opacity':['interpolate',['linear'],['zoom'],5,.35,8,.9]}},'flow');   // above the heat map, under the wind streaks
+}
+
 async function initMap(){
   const c=PLACES.male;
-  map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:c.c,zoom:16,pitch:40,minPitch:40,maxPitch:40,bearing:0,dragRotate:false,touchPitch:false,minZoom:8,maxBounds:[[70.5,-3],[75.5,9]],attributionControl:false});
-  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:c.c,zoom:16,pitch:40,minPitch:0,maxPitch:40,bearing:0,dragRotate:true,touchPitch:true,minZoom:5.4,maxBounds:[[68.5,-3.5],[77,9.5]],fadeDuration:0,pixelRatio:Math.min(devicePixelRatio||1,MOB?1.75:2),attributionControl:false});
   await new Promise(r=>map.on('load',r));
-  map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
   const layers=map.getStyle().layers;
   for(const l of layers)for(const k in(l.paint||{}))if(k.endsWith('-color'))map.setPaintProperty(l.id,k,gray(l.paint[k]));   // black and white map
   const bl=layers.find(l=>l['source-layer']==='building');BSRC=bl.source;
@@ -47,26 +63,29 @@ async function initMap(){
   map.addSource('flow',{type:'canvas',canvas:fxc,coordinates:CO,animate:true});
   map.addLayer({id:'heat',type:'raster',source:'heat',paint:{'raster-opacity':.8,'raster-fade-duration':0}},bl.id);   // both sit under the buildings
   map.addLayer({id:'flow',type:'raster',source:'flow',paint:{'raster-opacity':1,'raster-fade-duration':0}},bl.id);
+  seaTex(layers);
   const T=k=>[['interpolate',['linear'],['zoom'],14.5,['literal',[2*k,3*k]],19,['literal',[10*k,14*k]]],[4*k,7*k]];
-  [.5,1,1.6].forEach((k,n)=>{const L={id:'bshadow'+n,type:'fill',source:BSRC,'source-layer':'building',minzoom:14.5,filter:['>=',['coalesce',['get','render_height'],8],2],paint:{'fill-color':'#000','fill-opacity':.12,'fill-translate-anchor':'map','fill-translate':T(k)[0]}};
+  [.6,1.4].forEach((k,n)=>{const L={id:'bshadow'+n,type:'fill',source:BSRC,'source-layer':'building',minzoom:14.5,filter:['>=',['coalesce',['get','render_height'],8],2],paint:{'fill-color':'#000','fill-opacity':.12,'fill-translate-anchor':'map','fill-translate':T(k)[0]}};
     map.addLayer(L,bl.id);if(!map.getLayer(L.id)){L.paint['fill-translate']=T(k)[1];map.addLayer(L,bl.id)}});   // stacked offsets give a soft falloff
-  map.addLayer({id:'bshadow-blur',type:'line',source:BSRC,'source-layer':'building',minzoom:14.5,filter:['>=',['coalesce',['get','render_height'],8],2],paint:{'line-color':'#000','line-opacity':.3,'line-width':['interpolate',['linear'],['zoom'],14.5,4,19,16],'line-blur':['interpolate',['linear'],['zoom'],14.5,4,19,14],'line-translate':[5,8],'line-translate-anchor':'map'}},bl.id);   // blurred edge
   const nr=['!',['in',['get','class'],['literal',['rail','transit','ferry','aerialway','path','track']]]];
   map.addLayer({id:'roads-top',type:'line',source:BSRC,'source-layer':'transportation',minzoom:11,filter:['all',['==',['geometry-type'],'LineString'],nr,['!=',['get','brunnel'],'tunnel']],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-opacity':.6,'line-width':['interpolate',['linear'],['zoom'],11,.4,16,2.4,19,8]}},bl.id);
   map.addLayer({id:'bridges-top',type:'line',source:BSRC,'source-layer':'transportation',minzoom:11,filter:['all',['==',['get','brunnel'],'bridge'],nr],paint:{'line-color':'#fff','line-opacity':.95,'line-width':['interpolate',['linear'],['zoom'],11,1,16,5,19,14]}},bl.id);
   map.on('moveend',()=>{clearTimeout(map._t);map._t=setTimeout(tryBuild,300)});
   map.on('click',e=>probeAt(e.lngLat));
+  map.on('rotate',arrowRot);
   tryBuild();
 }
 const tier=z=>z>=14.5?2:z>=13?1:0;
-function view(){const c=map.getContainer(),w=c.clientWidth,h=c.clientHeight,p=[[0,0],[w,0],[0,h],[w,h]].map(q=>map.unproject(q)),xs=p.map(q=>mx(q.lng)),ys=p.map(q=>my(q.lat));return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}}   // whole tilted screen, far edge included
+function view(){const c=map.getContainer(),w=c.clientWidth,h=c.clientHeight,p=[[0,0],[w,0],[0,h],[w,h]].map(q=>map.unproject(q)),xs=p.map(q=>mx(q.lng)),ys=p.map(q=>my(q.lat)),cx=xs.reduce((s,v)=>s+v)/4,cy=ys.reduce((s,v)=>s+v)/4;
+  let d=Math.max(...xs.map((x,i)=>Math.hypot(x-cx,ys[i]-cy)));d=Math.min(d,Math.hypot(w,h)*.9/(512*2**map.getZoom()));   // radius around the view: same coverage at any bearing, tilt capped
+  return{x0:cx-d,x1:cx+d,y0:cy-d,y1:cy+d}}
 function needs(){if(!R)return true;const v=view(),z=map.getZoom();
   return Math.abs(z-R.z)>.8||tier(z)!==tier(R.z)||v.x0<R.x0||v.x1>R.x0+R.L||v.y0<R.y0||v.y1>R.y0+R.L}
 function tryBuild(){if(busy)return;if(!map.areTilesLoaded()){setTimeout(tryBuild,300);return}if(needs())rebuild()}
 
 async function rebuild(){
   busy=true;
-  const {x0,x1,y0,y1}=view(),L=Math.max(x1-x0,y1-y0)*(map.getZoom()<13?1.8:1.3),cx=(x0+x1)/2,cy=(y0+y1)/2;   // zoomed out, the heat map grows to cover everything in view
+  const {x0,x1,y0,y1}=view(),L=Math.max(x1-x0,y1-y0)*(map.getZoom()<13?1.5:1.3),cx=(x0+x1)/2,cy=(y0+y1)/2;   // zoomed out, the heat map grows to cover everything in view
   R={x0:cx-L/2,y0:cy-L/2,L,z:map.getZoom()};PS=N/(L*512*2**R.z);
   CO=[[lg(R.x0),lt(R.y0)],[lg(R.x0+L),lt(R.y0)],[lg(R.x0+L),lt(R.y0+L)],[lg(R.x0),lt(R.y0+L)]];
   buildBlock();
@@ -85,23 +104,23 @@ async function fetchSamples(){
       const end=Math.min(H.time.length-1,nowIdx+72),s=$('#time');s.min=nowIdx;s.max=end;s.value=idx;
       {const tk=$('#tticks');tk.textContent='';const add=(t,p)=>{const e=document.createElement('span');e.textContent=t;e.style.left=p+'%';tk.append(e)};add('Now',0);
         for(let i=nowIdx+1;i<=end;i++){const d=new Date(H.time[i]),p=(i-nowIdx)/(end-nowIdx)*100;if(d.getHours()===0&&p>14&&p<94)add(d.toLocaleDateString([],{weekday:'short'}),p)}}
-      const m=SMP[12].wind_gusts_10m;let pk=nowIdx;for(let i=nowIdx;i<=end;i++)if(m[i]>m[pk])pk=i;
+      const m=SMP[NC].wind_gusts_10m;let pk=nowIdx;for(let i=nowIdx;i<=end;i++)if(m[i]>m[pk])pk=i;
       PK={t:new Date(H.time[pk]).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}),g:m[pk]};showUnits()}
     strip();
-  }catch(e){SMP=null;$('#peak').textContent='Live wind unavailable. Showing a typical south-west breeze.'}
+  }catch(e){SMP=null;}
 }
-function strip(){   // timeline track shows the wind colour for every hour
-  const s=$('#time'),m=SMP&&SMP[12];if(!m)return;const a=+s.min,b=+s.max,st=[];
+function strip(){   // timeline track shows the selected indicator for every hour
+  const s=$('#time'),m=SMP&&SMP[NC];if(!m)return;const a=+s.min,b=+s.max,st=[];
   for(let i=a;i<=b;i++)st.push(`${col(m.wind_speed_10m[i])} ${((i-a)/((b-a)||1)*100).toFixed(1)}%`);
   s.style.setProperty('--strip',`linear-gradient(90deg,${st.join(',')})`)}
 function apply(){
   SU=[];SV=[];SG=[];
   for(let k=0;k<NS*NS;k++){const h=SMP&&SMP[k],s=h?h.wind_speed_10m[idx]:18,t=((h?h.wind_direction_10m[idx]:240)+180)*Math.PI/180;SU.push(Math.sin(t)*s);SV.push(-Math.cos(t)*s);SG.push(h?h.wind_gusts_10m[idx]:28)}
-  W={s:Math.hypot(SU[12],SV[12]),d:(Math.atan2(SU[12],-SV[12])*180/Math.PI+540)%360,g:SG[12]};
+  W={s:Math.hypot(SU[NC],SV[NC]),d:(Math.atan2(SU[NC],-SV[NC])*180/Math.PI+540)%360,g:SG[NC]};
   if(H)$('#tlabel').textContent=new Date(H.time[idx]).toLocaleString([],{weekday:'long',hour:'2-digit',minute:'2-digit'});
   {const t=$('#time');t.style.setProperty('--p',((idx-t.min)/((t.max-t.min)||1)*100)+'%')}
   $('#dirtxt').textContent=`${DIRS[Math.round(W.d/22.5)%16]} ${Math.round(W.d)}°`;
-  $('#arrow').style.transform=`rotate(${W.d+180}deg)`;$('#cond').textContent=`${LAB[lvl(W.s)]} in open air`;
+  arrowRot();$('#cond').textContent=`${LAB[lvl(W.s)]} in open air${SMP?'':' · live data unavailable'}`;
   if(!R){showUnits();return}buildVel();{const an=!shown&&isOpen;shown=true;showUnits(an)}drawHeat();probeAt(probeLL||map.getCenter());frames=0;if(!on){on=true;last=performance.now();raf=requestAnimationFrame(tick)}
 }
 
@@ -167,8 +186,8 @@ function buildVel(){
   STP=tot>40?p:null;
 }
 function drawHeat(){
-  hoff.width=hoff.height=GW;const c=hoff.getContext('2d'),im=c.createImageData(GW,GH),d=im.data,ef=GW*.07;
-  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const i=y*GW+x,r=RAMP[Math.min(100,SP[i]|0)];d[i*4]=r[0];d[i*4+1]=r[1];d[i*4+2]=r[2];d[i*4+3]=255*Math.min(1,Math.min(x,y,GW-1-x,GH-1-y)/ef)}
+  hoff.width=hoff.height=GW;const c=hoff.getContext('2d'),im=c.createImageData(GW,GH),d=im.data,ef=GW*.07,M=MODES.wind,F=SP;
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const i=y*GW+x,r=M.ramp[Math.min(100,(F[i]*M.k)|0)];d[i*4]=r[0];d[i*4+1]=r[1];d[i*4+2]=r[2];d[i*4+3]=255*Math.min(1,Math.min(x,y,GW-1-x,GH-1-y)/ef)}
   c.putImageData(im,0,0);hcv.width=hcv.height=HN;hx.imageSmoothingQuality='high';hx.drawImage(hoff,0,0,HN,HN);pushHeat(CO);
 }
 function pushHeat(co){
@@ -180,7 +199,7 @@ function pushHeat(co){
 function spawn(p){if(ROADS.length&&Math.random()<.3){const i=ROADS[Math.random()*ROADS.length|0];p.x=((i%GW)+Math.random())*G;p.y=(((i/GW)|0)+Math.random())*G}else for(let t=0;t<8;t++){p.x=Math.random()*N;p.y=Math.random()*N;if(!blk[((p.y/G)|0)*GW+((p.x/G)|0)])break}p.age=0;p.life=70+Math.random()*110}
 function initParticles(){P=Array.from({length:Math.min(4500,(N*N/650)|0)},()=>{const p={};spawn(p);p.age=Math.random()*p.life;return p})}
 function tick(now){
-  if(!R){on=false;return}const dt=Math.min(3,(now-last)/16.7);last=now;frames++;
+  if(!R){on=false;return}if(MOB&&now-last<30){raf=requestAnimationFrame(tick);return}const dt=Math.min(3,(now-last)/16.7);last=now;frames++;
   if(!RM){fx.globalCompositeOperation='destination-out';fx.fillStyle='rgba(0,0,0,.07)';fx.fillRect(0,0,N,N);fx.globalCompositeOperation='source-over'}
   const q=new Path2D(),k=.05*dt*PS;
   for(const p of P){
@@ -208,7 +227,8 @@ const ul=$('#units');
 Object.entries(UNITS).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.l;b.setAttribute('aria-pressed',k===unit);
   b.onclick=()=>{unit=k;ul.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));showUnits();if(probeLL)probeAt(probeLL)};ul.append(b)});
 const pl=$('#places');
-Object.entries(PLACES).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.n;b.setAttribute('aria-pressed',k==='male');
+const PALM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22Q12 16 14 10"/><path d="M14 10Q10 4.500 5 6.500"/><path d="M14 10Q13 5 17.500 3"/><path d="M14 10Q18 6.500 21.500 8.500"/><path d="M14 10Q9.500 9 7 13.500"/><path d="M14 10Q18 10.500 19 15"/></svg>';
+Object.entries(PLACES).filter(([k])=>k!=='kulhudhuffushi').forEach(([k,v])=>{const b=document.createElement('button');b.type='button';{const ic=document.createElement('span');if(k==='laamu'){ic.className='ico';ic.innerHTML=PALM}else{ic.className='ms';ic.textContent=({male:'location_on',hulhumale:'apartment'})[k]||'place'}b.append(ic,v.n)}b.setAttribute('aria-pressed',k==='male');
   b.onclick=()=>{pl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));probeLL=null;map.flyTo({center:v.c,zoom:16,essential:true})};pl.append(b)});
 /* search: atolls + islands, with live suggestions */
 const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -229,7 +249,7 @@ function render(msg){sg.textContent='';act=-1;qi.removeAttribute('aria-activedes
   const show=Boolean(items.length||msg);sg.hidden=!show;qi.setAttribute('aria-expanded',String(show))}
 function go(it){closeS();qi.value=it.n;qi.blur();tok++;clearTimeout(tmr);
   pl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',false));probeLL=null;
-  map.flyTo({center:it.c,zoom:it.z,essential:true});if(MOB)setMenu(false)}
+  map.flyTo({center:it.c,zoom:it.z,essential:true});openS(false);if(MOB)setMenu(false)}
 async function remote(q){ctl?.abort();ctl=new AbortController();
   try{const j=await(await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=15&language=en&format=json&countryCode=MV`,{signal:ctl.signal})).json();
     return(j.results||[]).filter(r=>r.country_code==='MV').map(r=>({n:r.name,sub:r.admin1||'Maldives',c:[r.longitude,r.latitude],z:16,ic:'location_on'}))}catch(e){return[]}}
@@ -245,8 +265,24 @@ qi.addEventListener('keydown',e=>{const n=items.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!n)return;e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+n)%n;
     [...sg.children].forEach((li,i)=>li.classList.toggle('on',i===act));const li=sg.children[act];qi.setAttribute('aria-activedescendant',li.id);li.scrollIntoView({block:'nearest'})}
   else if(e.key==='Enter'){if(n){e.preventDefault();go(items[Math.max(0,act)])}}
-  else if(e.key==='Escape')closeS()});
+  else if(e.key==='Escape'){if(sg.hidden)openS(false);else closeS()}});
 document.addEventListener('click',e=>{if(!$('#search').contains(e.target))closeS()});
+/* indicators, map controls, full screen, bottom sheet */
+const how=$('#how');
+function openS(on){document.body.classList.toggle('searching',on);$('#sbtn').setAttribute('aria-expanded',on);
+  if(on)qi.focus({preventScroll:true});else{qi.blur();qi.value='';items=[];tok++;clearTimeout(tmr);render()}}
+$('#sbtn').onclick=()=>openS(!document.body.classList.contains('searching'));$('#sclose').onclick=()=>openS(false);
+$('#zin').onclick=()=>map.zoomIn();$('#zout').onclick=()=>map.zoomOut();
+$('#cmp').onclick=()=>map.easeTo({bearing:0,pitch:40});
+function imm(on){document.body.classList.toggle('imm',on);
+  if(on){const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  setTimeout(()=>map.resize(),200)}
+$('#fs').onclick=()=>imm(true);$('#exit').onclick=()=>imm(false);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('imm')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('imm'))imm(false)});
+$('#grab').onclick=()=>{const m=how.classList.toggle('min');$('#grab').setAttribute('aria-expanded',!m)};
+const setSh=()=>document.documentElement.style.setProperty('--sh',(innerHeight-how.getBoundingClientRect().top)+'px');   // menu sits just above the sheet
+new ResizeObserver(setSh).observe(how);addEventListener('resize',setSh);setSh();
 let pend=0;$('#time').addEventListener('input',e=>{idx=+e.target.value;cancelAnimationFrame(pend);pend=requestAnimationFrame(apply)});
 const pn=$('#panel'),mb=$('#menu');let isOpen=true;
 function setMenu(open,anim=true){
