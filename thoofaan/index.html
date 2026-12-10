@@ -1,113 +1,113 @@
-:root{--ink:#0F1419;--ink2:#5B6670;--line:#E6EAED;--fill:#F2F4F6;--tint:#0A6EA8;--sh:330px}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
-#map{position:absolute;inset:0;width:100%;height:100%}
-.ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:24px;line-height:1;display:inline-block;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;user-select:none}
-p{margin:0}
-button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--fill);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-button[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
-button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
-.how,.panel{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}   /* blur only the two big panels: blurring many small buttons over an animated map is slow */
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ތޫފާނެ – Thoofaan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=10">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="application-name" content="THOOFAAN" />
+    <meta name="author" content="THOOFAAN Project" />
+    <meta name="description" content="THOOFAAN is an interactive cyclone impact simulation platform for the Maldives. Visualize cyclone paths, wind intensity, storm impacts, and potential damage to buildings and communities." />
+    <meta name="keywords" content="THOOFAAN, Maldives, cyclone simulation, tropical cyclone, wind map, storm surge, Maldives disaster simulation, building impact, climate visualization" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="THOOFAAN" />
+    <meta property="og:title" content="THOOFAAN | Maldives Cyclone Impact Simulator" />
+    <meta property="og:description" content="What happens when a cyclone hits the Maldives? Explore interactive cyclone simulations, wind patterns, and potential impacts on buildings and communities." />
+    <meta property="og:image" content="https://YOUR-DOMAIN.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="THOOFAAN - Cyclone impact simulation over the Maldives" />
+    <meta property="og:url" content="https://YOUR-DOMAIN.com/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="THOOFAAN | Maldives Cyclone Impact Simulator" />
+    <meta name="twitter:description" content="Simulating cyclone paths, wind intensity, and potential impacts on the Maldives." />
+    <meta name="twitter:image" content="https://YOUR-DOMAIN.com/og-image.jpg" />
+    <meta property="og:image" content="https://github.com/y0onus/y0onus.github.io/blob/main/Screenshot%202026-12-09%20at%2008.31.19_6393773a-ed4a-4302-9380-5505c4d3b571(1).jpg?raw=true" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://github.com/y0onus/y0onus.github.io/blob/main/Screenshot%202026-12-09%20at%2008.31.19_6393773a-ed4a-4302-9380-5505c4d3b571(1).jpg?raw=true" />
+    <link
+      rel="icon"
+      type="image/png"
+      href="https://em-content.zobj.net/source/apple/33/cloud-with-tornado_1f32a.png"
+    />
 
-/* top place chips */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px;margin:0;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}.chips button{flex:none}
-#places{position:absolute;z-index:6;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:62px;padding:2px 2px 6px;transition:opacity .25s}
-#places button{min-height:40px;padding:0 14px 0 11px;font-size:15px;font-weight:500;gap:6px;border-radius:20px;background:rgba(255,255,255,.88);box-shadow:0 2px 10px rgba(0,0,0,.14)}
-#places button[aria-pressed=true]{background:rgba(255,255,255,.96);color:var(--ink);font-weight:700}
-#places .ms{font-size:19px}
+    <link
+      rel="shortcut icon"
+      href="https://em-content.zobj.net/source/apple/33/cloud-with-tornado_1f32a.png"
+    />
 
-/* right-hand map controls */
-.ctrls{position:absolute;z-index:6;right:12px;top:calc(62px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:10px;transition:opacity .25s}
-.ctrls button{width:44px;height:44px;min-height:0;padding:0;border-radius:14px;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.18)}
-.grp{display:flex;flex-direction:column;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden}
-.grp button{border-radius:0;box-shadow:none}.grp button+button{border-top:1px solid rgba(0,0,0,.08)}
-#cmp .ms{transition:transform .12s linear}
-#exit{position:absolute;z-index:8;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 2px 14px rgba(0,0,0,.28);display:none}
-body.imm #exit{display:inline-flex}
-body.imm .how,body.imm .panel,body.imm #places,body.imm .ctrls,body.imm .search,body.imm #sbtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+    <link
+      rel="apple-touch-icon"
+      href="https://em-content.zobj.net/source/apple/33/cloud-with-tornado_1f32a.png"
+    />
+</head>
+<body class="menu-open">
+<div id="map" role="application" aria-label="Map of the Maldives with simulated wind"></div>
 
-/* menu panel (opens above the sheet) */
-.panel{position:absolute;z-index:6;top:calc(64px + env(safe-area-inset-top,0px));left:12px;width:min(380px,calc(100% - 24px));max-height:calc(100% - var(--sh) - 84px - env(safe-area-inset-top,0px));overflow:auto;padding:24px 22px 22px;border-radius:30px;display:flex;flex-direction:column;gap:22px;background:rgba(255,255,255,.8);box-shadow:0 10px 40px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.6)}
-.panel>*{flex:none}
-#units{order:-1}
-@media(max-width:640px){.panel{top:auto;bottom:calc(var(--sh) + 10px);max-height:calc(100% - var(--sh) - 84px);padding:20px 18px 18px;gap:14px}
-.big{font-size:60px}.stats{margin:14px 0 8px}.stat{padding:10px 4px}.verdict{padding:12px 14px}}
-.panel.closed{opacity:0;visibility:hidden;pointer-events:none}
-@media(prefers-reduced-motion:reduce){.panel{transition:none}}
-#units{background:rgba(110,120,130,.14);border-radius:22px;padding:4px;gap:4px}
-#units button{flex:1;min-height:36px;padding:0 8px;border-radius:18px;background:transparent;color:var(--ink2)}
-#units button[aria-pressed=true]{background:var(--ink);color:#fff}
-.now{text-align:center;padding-top:0}
-.big{font-size:76px;font-weight:300;letter-spacing:-.04em;line-height:1}
-.big small{font-size:20px;font-weight:500;letter-spacing:0;margin-left:6px;color:var(--ink2)}
-.cond{color:var(--ink2);font-size:17px;margin-top:8px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0 12px}
-.stat{background:rgba(110,120,130,.12);border-radius:20px;padding:14px 4px}
-.stat .ms{font-size:22px;color:var(--ink2);transition:transform .3s}
-.stat b{display:block;font-size:15px;margin:6px 0 2px}.stat .l{font-size:12px;color:var(--ink2)}
-.verdict{display:flex;gap:12px;align-items:center;text-align:left;background:rgba(110,120,130,.12);border-radius:20px;padding:16px 18px;font-weight:500;font-size:15px;line-height:1.4}
-.dot{flex:none;width:12px;height:12px;border-radius:50%;background:#98A2AB}
-.meta{color:var(--ink2);font-size:13px;line-height:1.45;text-align:center;margin:0}
-#peak{margin:0}#peak:empty{display:none}
+<div class="chips" id="places" role="group" aria-label="Place"></div>
 
-/* search */
-.field{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-radius:24px;background:rgba(110,120,130,.14);color:var(--ink2)}
-.field:focus-within{outline:3px solid var(--tint);outline-offset:2px}
-.field input{flex:1;min-width:0;height:100%;border:0;background:transparent;font:inherit;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none}
-.field input:focus,.field input:focus-visible{outline:0}
-.field input::placeholder{color:var(--ink2)}
-.sugg{list-style:none;margin:8px 0 0;padding:6px;border-radius:20px;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.22)}
-.sugg li{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-radius:14px;cursor:pointer}
-.sugg li.on,.sugg li:hover{background:var(--fill)}
-.sugg .ms{flex:none;font-size:22px;color:var(--ink2)}
-.sugg b{display:block;font-size:15px;font-weight:600;line-height:1.25}
-.sugg small{display:block;font-size:12.5px;color:var(--ink2)}
-.sugg li.empty{justify-content:center;color:var(--ink2);font-size:14px;cursor:default}
-.sugg li.empty:hover{background:transparent}
+<div class="search" id="search" role="search">
+  <div class="field"><span class="ms">search</span>
+    <input id="q" type="search" placeholder="Search atolls &amp; islands" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-label="Search atolls and islands" aria-autocomplete="list" aria-expanded="false" aria-controls="sugg">
+    <button id="sclose" class="sx" type="button" aria-label="Close search"><span class="ms">close</span></button>
+  </div>
+  <ul id="sugg" class="sugg" role="listbox" aria-label="Suggestions" hidden></ul>
+</div>
 
-/* map pin + footer */
-.pin{display:grid;place-items:center}
-.pin .ms{font-size:32px;color:#fff;font-variation-settings:'FILL' 1;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
-.pin b{position:absolute;top:100%;margin-top:0;white-space:nowrap;background:#fff;color:var(--ink);font-size:13px;padding:3px 9px;border-radius:12px;box-shadow:0 1px 8px rgba(0,0,0,.3)}
-.foot{position:absolute;z-index:4;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);font-size:9px;line-height:1.25;color:#fff;text-align:center}
-.foot a{color:#fff;font-weight:600;text-decoration:underline}
+<button id="sbtn" type="button" aria-label="Search atolls and islands" aria-expanded="false"><span class="ms">search</span></button>
 
-/* bottom sheet */
-.how{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100% - 24px));padding:8px 16px 14px;border-radius:30px;background:rgba(255,255,255,.72);box-shadow:0 10px 40px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.55);font-size:14px;color:var(--ink2);transition:opacity .25s}
-.grab{position:relative;display:block;width:38px;height:5px;min-height:0;padding:0;margin:2px auto 10px;border-radius:3px;background:rgba(60,70,80,.3)}
-.grab::before{content:"";position:absolute;inset:-14px -32px}
-.time{display:block;margin:0}
-.tl-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.tl-k{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
-#tlabel{font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
-.tl-ticks{position:relative;height:22px;margin:0 14px;font-size:12px;font-weight:500;color:var(--ink2)}
-.tl-ticks span{position:absolute;top:0;transform:translateX(-50%);padding-top:6px;white-space:nowrap}
-.tl-ticks span::before{content:"";position:absolute;top:0;left:50%;width:1px;height:4px;background:#B9C1C8;transform:translateX(-50%)}
-input[type=range]{--p:0%;-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:0;display:block}
-input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,0) var(--p),rgba(255,255,255,.62) var(--p)),var(--strip,#DCE1E5)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-7px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.1)}
-input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:var(--strip,#DCE1E5)}
-input[type=range]::-moz-range-progress{height:14px;border-radius:7px;background:transparent}
-input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.scale{margin-top:10px}
-.ramp{height:14px;border-radius:7px;margin:0 0 4px;background:linear-gradient(90deg,#3b6fd8,#2fb5c9 18.5%,#5ac85a 34%,#f2d13b 49%,#f0792b 64.5%,#e5173f 80%,#b0129a)}
-.ticks{position:relative;height:20px;font-size:12.5px;font-weight:500;color:var(--ink2)}.ticks span{position:absolute;top:2px}
-.how.min .scale{display:none}
-.how .fab{position:static;transform:none;width:100%;height:46px;min-height:0;margin-top:12px;padding:0;border-radius:16px;background:rgba(110,120,130,.18);box-shadow:none;color:var(--ink);font-size:15px;font-weight:600;gap:8px}
+<div class="ctrls">
+  <div class="grp"><button id="zin" type="button" aria-label="Zoom in"><span class="ms">add</span></button><button id="zout" type="button" aria-label="Zoom out"><span class="ms">remove</span></button></div>
+  <button id="cmp" type="button" aria-label="Reset north and tilt"><span class="ms">navigation</span></button>
+  <button id="fs" type="button" aria-label="Full screen"><span class="ms">fullscreen</span></button>
+</div>
+<button id="exit" type="button" aria-label="Exit full screen"><span class="ms">close</span></button>
 
-/* search: round glass button in the top-right corner (same look as the place chips); it expands over the chips */
-#sbtn{position:absolute;z-index:6;top:calc(14px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;min-height:0;padding:0;border-radius:20px;background:rgba(255,255,255,.88);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.14);transition:opacity .2s}
-#sbtn .ms{font-size:21px}
-body.searching #sbtn{opacity:0;pointer-events:none}
-.search{position:absolute;z-index:7;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;max-width:520px;margin-left:auto;opacity:0;visibility:hidden;pointer-events:none;transform:scaleX(.12);transform-origin:right center;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s .28s}
-body.searching .search{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s}
-.search .field{height:44px;padding:0 6px 0 14px;border-radius:22px;background:rgba(255,255,255,.94);box-shadow:0 2px 14px rgba(0,0,0,.18)}
-.search .field input{font-weight:500}
-.sx{flex:none;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:rgba(110,120,130,.18);color:var(--ink2)}
-.sx .ms{font-size:20px}
-.sugg{background:rgba(255,255,255,.96);border-radius:26px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
-.sugg li{border-radius:20px}
-.sugg li.on,.sugg li:hover{background:rgba(110,120,130,.16)}
-body.searching #places{opacity:0;visibility:hidden;pointer-events:none}
-#places .ico{display:inline-flex;width:19px;height:19px}#places .ico svg{width:100%;height:100%}
+<aside id="panel" class="panel" aria-label="Wind details">
+
+  <section class="now" aria-live="polite">
+    <p class="big"><span id="spd">–</span><small id="unit">mph</small></p>
+    <p class="cond" id="cond">Loading wind</p>
+    <div class="stats">
+      <div class="stat"><span class="ms" id="arrow">navigation</span><b id="dirtxt">–</b><span class="l">Wind from</span></div>
+      <div class="stat"><span class="ms">air</span><b id="gust">–</b><span class="l">Gusts</span></div>
+      <div class="stat"><span class="ms">location_city</span><b id="stpk">–</b><span class="l">Street peak</span></div>
+    </div>
+    <p class="verdict"><i id="dot" class="dot"></i><span id="sum">Tap the map to check the wind at one spot.</span></p>
+  </section>
+
+  <div class="chips" id="units" role="group" aria-label="Wind speed unit"></div>
+
+
+</aside>
+
+<div class="how" id="how">
+  <button id="grab" class="grab" type="button" aria-label="Collapse forecast panel" aria-expanded="true"></button>
+  <div class="tl">
+    <label class="time"><span class="tl-head"><span class="tl-k">Forecast</span><span id="tlabel">Now</span></span>
+      <input id="time" type="range" min="0" max="0" value="0" aria-label="Forecast hour">
+    </label>
+    <div class="tl-ticks" id="tticks" aria-hidden="true"><span style="left:0">Now</span></div>
+  </div>
+  <div class="scale" role="img" aria-label="Colour scale for the selected indicator">
+    <div class="ramp"></div>
+    <div class="ticks"><span style="left:0">Calm</span><span style="left:38%;transform:translateX(-50%)">Medium</span><span style="left:65%;transform:translateX(-50%)">Strong</span><span style="right:0">Dangerous</span></div>
+  </div>
+  <button id="menu" class="fab" type="button" aria-expanded="true" aria-controls="panel" aria-label="Menu"><span class="ms">close</span><span>Menu</span></button>
+</div>
+
+<footer class="foot">Map © <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, © OpenMapTiles, data © OpenStreetMap. Wind by Open-Meteo. Made by <a href="https://yoz.lol" target="_blank" rel="noopener">yoz.lol</a></footer>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="app.js?v=10"></script>
+</body>
+</html>
