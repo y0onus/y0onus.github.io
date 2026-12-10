@@ -298,5 +298,14 @@ function setMenu(open,anim=true){
   else pn.classList.add('closed');
 }
 mb.onclick=()=>setMenu(!isOpen);
+/* swipe down on the menu to close it (follows the finger, snaps back if the swipe is short) */
+{let y0=0,dy=0,live=false;
+  const snap=()=>{pn.style.transition='transform .2s';pn.style.transform='';setTimeout(()=>{pn.style.transition=''},220)};
+  pn.addEventListener('touchstart',e=>{if(e.touches.length!==1||pn.scrollTop>0)return;y0=e.touches[0].clientY;dy=0;live=true;pn.style.transition='none'},{passive:true});
+  pn.addEventListener('touchmove',e=>{if(!live)return;dy=Math.max(0,e.touches[0].clientY-y0);pn.style.transform=dy?`translateY(${dy*.9}px)`:''},{passive:true});
+  pn.addEventListener('touchend',()=>{if(!live)return;live=false;
+    if(dy>70){pn.style.transition='transform .2s ease-in,opacity .2s';pn.style.transform='translateY(140px)';pn.style.opacity='0';
+      setTimeout(()=>{pn.style.transition=pn.style.transform=pn.style.opacity='';setMenu(false,false)},200)}else snap()});
+  pn.addEventListener('touchcancel',()=>{if(live){live=false;snap()}})}
 MOB?setMenu(false,false):setMenu(true);
 initMap();
