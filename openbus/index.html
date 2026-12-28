@@ -1597,4 +1597,83 @@ new MutationObserver(intro).observe(splash,{attributes:true,attributeFilter:['cl
 if(window.gsap)intro();else document.querySelector('script[src*="gsap"]').addEventListener('load',intro);
 })();
 </script>
+<style>
+#mapx,#mapgrip{display:none}
+@media(max-width:699px){
+body.boxed #map.sizing{transition:height .35s cubic-bezier(.2,.8,.2,1),left .35s,right .35s,border-radius .35s}
+body.boxed #map.dragging{transition:none}
+body.boxed.bigmap #map{height:100vh!important;height:100dvh!important;left:0;right:0;border-radius:0;z-index:6}
+body.bigmap #card,body.bigmap #bus{z-index:7}
+body.boxed #mapx{display:grid;place-items:center;position:absolute;z-index:4;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;background:#fff;border:0;padding:0;box-shadow:0 4px 16px #0b2a5526;transition:background .25s,scale .15s}
+body.boxed #mapx:active{scale:.92}
+body.dark.boxed #mapx{background:#2a2d36;box-shadow:0 4px 16px #0008}
+body.dark #mapx svg{stroke:#fff}
+body.dark #mapgrip::after{background:#2a2d36;border:1px solid #ffffff50;box-sizing:border-box}
+#mapx svg{width:20px;height:20px;fill:none;stroke:#111;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+body.boxed #mapgrip{display:block;position:absolute;z-index:4;left:50%;translate:-50%;bottom:0;width:150px;height:34px;touch-action:none;cursor:ns-resize}
+#mapgrip::after{content:"";position:absolute;left:53px;bottom:10px;width:44px;height:6px;border-radius:3px;background:#fff;box-shadow:0 1px 5px #0008}
+body.boxed.bigmap #mapx,body.boxed.bigmap #mapgrip{bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+</style>
+<script>
+(()=>{
+const box=document.getElementById('map');
+const btn=Object.assign(document.createElement('button'),{id:'mapx',type:'button'}),grip=Object.assign(document.createElement('div'),{id:'mapgrip'});
+box.append(grip,btn);
+const icon=big=>{btn.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${big?'M4 10h6V4M20 14h-6v6':'M14 4h6v6M10 20H4v-6'}"/></svg>`;btn.setAttribute('aria-label',big?'Shrink map':'Expand map')};
+const set=big=>{box.classList.remove('dragging');box.classList.add('sizing');box.offsetHeight;box.style.removeProperty('height');document.body.classList.toggle('bigmap',big);icon(big);
+  setTimeout(()=>{box.classList.remove('sizing');map.resize();placeBox()},380)};
+icon(false);
+btn.onclick=()=>set(!document.body.classList.contains('bigmap'));
+let y=null,h=0;
+grip.onpointerdown=e=>{y=e.clientY;h=box.offsetHeight;grip.setPointerCapture(e.pointerId);box.classList.add('dragging')};
+grip.onpointermove=e=>{if(y===null)return;box.style.setProperty('height',Math.max(innerHeight*.4,Math.min(innerHeight,h+e.clientY-y))+'px','important');map.resize()};
+grip.onpointerup=grip.onpointercancel=e=>{if(y===null)return;const d=e.clientY-y,big=document.body.classList.contains('bigmap');y=null;set(d>60?true:d<-60?false:big)};
+// leaving the route page or widening the window puts the map back
+new MutationObserver(()=>{const c=document.body.classList;if(c.contains('bigmap')&&!c.contains('boxed')){c.remove('bigmap');icon(false);map.resize()}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+<script>
+// x-ray: paints a bus in its route colour only where something in 3D stands in front of it
+(()=>{
+let prog,buf,loc;
+const layer={id:'bus-xray',type:'custom',renderingMode:'3d',
+  onAdd(_,gl){
+    const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o};
+    prog=gl.createProgram();
+    gl.attachShader(prog,sh(gl.VERTEX_SHADER,'uniform mat4 m;attribute vec3 p;attribute vec4 c;varying vec4 v;void main(){v=c;gl_Position=m*vec4(p,1.);}'));
+    gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 v;void main(){gl_FragColor=vec4(v.rgb*v.a,v.a);}'));
+    gl.linkProgram(prog);buf=gl.createBuffer();
+    loc={m:gl.getUniformLocation(prog,'m'),p:gl.getAttribLocation(prog,'p'),c:gl.getAttribLocation(prog,'c')};
+  },
+  render(gl,args){
+    const M=args.defaultProjectionData?.mainMatrix||args;
+    const s=Math.max(1.5,Math.min(map.getPitch()<5?11:64,2**(16.3-map.getZoom())))*1.3,data=[];let o;
+    buses.forEach(b=>{
+      if(b.marker.getElement().style.display==='none'||!(b.line||b.heading)||!map.getBounds().contains(b.pos))return;
+      // a shell slightly bigger than the 3D bus, so the bus never hides its own shell
+      const mini=isMini(b.route),a=b.heading*Math.PI/180,W=(mini?1.1:1.3)+.35,L=(mini?3.5:6)+.35,T=(mini?2.6:4.15)+.6;
+      const hex=b.route.color.replace('#',''),full=hex.length===3?[...hex].map(x=>x+x).join(''):hex,rgb=[0,2,4].map(i=>parseInt(full.slice(i,i+2),16)/255);
+      const at=(x,y,z)=>{const c=maplibregl.MercatorCoordinate.fromLngLat([b.pos[0]+s*(x*Math.cos(a)+y*Math.sin(a))/(111320*Math.cos(b.pos[1]*Math.PI/180)),b.pos[1]+s*(y*Math.cos(a)-x*Math.sin(a))/111320],z*s);
+        o||=[c.x,c.y];return[c.x-o[0],c.y-o[1],c.z]};
+      const quad=(q,col,alpha)=>[0,1,2,0,2,3].forEach(i=>data.push(...q[i],...col,alpha));
+      const base=[[-W,-L],[W,-L],[W,L],[-W,L]];
+      base.forEach(([x,y],i)=>{const[u,v]=base[(i+1)%4];quad([at(x,y,.3),at(u,v,.3),at(u,v,T),at(x,y,T)],rgb,.75)});
+      quad(base.map(([x,y])=>at(x,y,T)),rgb.map(v=>v+(1-v)*.3),.85);
+    });
+    if(!data.length)return;
+    const m=Float64Array.from(M);for(let i=0;i<4;i++)m[12+i]+=m[i]*o[0]+m[4+i]*o[1];
+    gl.useProgram(prog);gl.uniformMatrix4fv(loc.m,false,new Float32Array(m));
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,28,0);
+    gl.enableVertexAttribArray(loc.c);gl.vertexAttribPointer(loc.c,4,gl.FLOAT,false,28,12);
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.GREATER);gl.depthMask(false);
+    gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.frontFace(gl.CCW);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLES,0,data.length/7);
+  }};
+const add=()=>{if(map.getLayer('boxes')&&!map.getLayer(layer.id))map.addLayer(layer)};
+map.on('styledata',add);map.on('idle',add);
+})();
+</script>
 </body></html>
