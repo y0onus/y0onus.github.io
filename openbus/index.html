@@ -504,7 +504,7 @@ function suggest(key){
   const show=all=>$('hits').replaceChildren(...extra,...(all.length?all.map(x=>row(x.name,x.sub,COLORS[x.tag]||'#e5342b',x.tag||'pin',()=>choose(key,x))):[note('No places found')]));
   if(stops.length)show(stops);
   timer=setTimeout(async()=>{try{
-    const d=await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=4.18&lon=73.51&bbox=73.3,4,73.7,4.4`)).json();
+    const d=await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=4.18&lon=73.51&bbox=72.5,-0.8,73.9,7.2`)).json();
     if(mine===ask)show([...stops,...d.features.filter(f=>f.properties.name).map(f=>({tag:kind(f.properties),name:f.properties.name,sub:f.properties.street||f.properties.district||f.properties.city||'Greater Malé',p:f.geometry.coordinates}))])
   }catch{if(mine===ask&&!stops.length)$('hits').replaceChildren(...extra,note('Place search isn’t responding. Try a bus stop name.'))}},350)}
 for(const key of['from','to'])$(key).oninput=$(key).onfocus=()=>suggest(key);
@@ -984,14 +984,14 @@ document.body.insertAdjacentHTML('beforeend','<div id="pinbar" class="lg" hidden
 const stopPick=()=>{$('pinlayer')?.remove();$('pinbar').hidden=true;document.body.classList.remove('picking')};
 $('pinbar').innerHTML='<span></span><button id="pinx">Cancel</button>';
 $('pinx').onclick=stopPick;
-const inSea=q=>{const f=map.queryRenderedFeatures(map.project(q));return f.some(x=>x.sourceLayer==='water')&&!f.some(x=>x.source==='land'||x.source==='sand'||x.sourceLayer==='building'||(x.sourceLayer==='transportation'&&x.properties?.class!=='ferry'))};
+const inSea=q=>{const f=map.queryRenderedFeatures(map.project(q));return f.some(x=>x.sourceLayer==='water')&&!f.some(x=>x.source==='land'||x.source==='sand'||x.source==='am-isle'||x.sourceLayer==='building'||(x.sourceLayer==='transportation'&&x.properties?.class!=='ferry'))};
 function drop(key,q){
   if(!inSea(q))return choose(key,{name:'Marked location',p:[q.lng,q.lat]});
   ends[key]=null;pins[key]?.remove();pins[key]=new maplibregl.Marker({element:pinEl('In the ocean'),anchor:'bottom'}).setLngLat(q).addTo(map);$(key).value='In the ocean';
-  const msg=document.createElement('div');msg.className='fish';
-  msg.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c4-7 11-7 15 0-4 7-11 7-15 0zM18 12l4-4v8zM7.500 10.500h.01"/></svg><b>Turn into a fish</b><p>That pin is in the ocean. No bus goes there, so you’d have to swim.</p>';
-  const ok=document.createElement('button');ok.textContent='OK';ok.onclick=()=>{$('card').hidden=true;pins[key]?.remove();$(key).value=''};
-  msg.append(ok);$('card').replaceChildren(msg);$('card').hidden=false}
+  const from=ends[key==='from'?'to':'from']?.p;
+  const near=from||routes.flatMap(r=>r.stops).map(spot).sort((a,b)=>metres(a,[q.lng,q.lat])-metres(b,[q.lng,q.lat]))[0];
+  noBus('That pin is in the ocean',near?metres(near,[q.lng,q.lat]):null,from?'your other pin':'the nearest bus stop',()=>{$('card').hidden=true;pins[key]?.remove();$(key).value=''});
+  $('card').hidden=false}
 $('pinset').addEventListener('pointerdown',e=>e.preventDefault());
 $('pinset').onclick=()=>{stopPick();const key=field;$(key).blur();$('hits').replaceChildren();head.classList.remove('editing');$('card').hidden=true;
   document.body.classList.add('picking');$('pinbar').hidden=false;$('pinbar').querySelector('span').textContent=`Move the pin and let go to set your ${key==='from'?'start':'destination'}`;
@@ -1451,8 +1451,25 @@ function pick(n){
   const wide=innerWidth>=700;
   map.fitBounds(path.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(A,A)),{padding:wide?{top:90,bottom:90,left:470,right:90}:{top:80,bottom:40,left:60,right:60},pitch:0,bearing:0,maxZoom:16,duration:700})}
 
+// jokes for trips no bus can make: shuffled, so none repeats until all have had a turn
+const PLAN_B=[['Become Superman','figure out how to become Superman and fly there'],['Turn into a fish','turn into a fish and commute like a local tuna'],['Ride a manta','politely ask a manta ray for a lift'],['Grow wings','grow wings and follow the seaplanes'],['Coconut raft','tie 400 coconuts together and start paddling'],['Teleport','invent teleportation before lunch'],['Hire a dolphin','hire a dolphin, though they charge in fish'],['Walk on water','practise walking on water, very quickly'],['Giant slingshot','build a giant slingshot and aim carefully'],['Fish taxi','recruit 35 tuna to carry you: a 70 kg human, at 2 kg of hauling power per fish'],
+  ['Coconut bridge',m=>m==null?'build a coconut bridge at 16 coconuts per metre':`build a coconut bridge: about ${Math.ceil(m*16).toLocaleString('en-US')} coconuts, laid 4 wide and 25 cm each`],
+  ['Wait it out','wait a few million years for a land bridge']];
+let bag=[],lastJoke;
+function noBus(where,m,than,done){
+  if(!bag.length)bag=PLAN_B.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(x=>x!==lastJoke).concat(lastJoke?[lastJoke]:[]);
+  const[title,idea]=lastJoke=bag.shift();
+  const msg=E('div','fish'),ok=E('button','','OK');ok.onclick=done;
+  msg.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c4-7 11-7 15 0-4 7-11 7-15 0zM18 12l4-4v8zM7.500 10.500h.01"/></svg>';
+  const km=m==null?'':(m/1000).toFixed(2)+' km';
+  msg.append(E('b','',title),E('p','',`${where}, so there are no buses. You could try swimming the whole ${km?km+' from '+than:'way'}. If not, ${typeof idea==='function'?idea(m):idea}.`),ok);
+  $('card').replaceChildren(msg);$('card').hidden=false}
+
 plan=()=>{
-  const A=ends.from.p,B=ends.to.p,options=routes.length?best2(A,B):[];
+  const A=ends.from.p,B=ends.to.p;
+  // no bus area is this wide, so anything longer means crossing open sea
+  if(metres(A,B)>25000){select(null,true);$('hits').replaceChildren();return noBus(metres(A,B)>60000?'That’s a whole other atoll':'That’s across the open sea',metres(A,B),'start to finish',clearTrip)}
+  const options=routes.length?best2(A,B):[];
   if(!options.length){$('card').replaceChildren(note(routes.length?'No bus route found between these places.':'Bus stops haven’t loaded yet. Try again in a moment.'));$('card').hidden=false;return}
   select(null,true);$('card').hidden=true;$('hits').replaceChildren();
   journey={options,marks:[]};pair=[...new Set(options.flatMap(o=>o.legs.map(l=>l.r.code)))];
@@ -1477,7 +1494,7 @@ suggest=key=>{
   const nearby=p=>{const s=all.map(s=>({s,d:metres(s.p,p)})).sort((a,b)=>a.d-b.d)[0];return s?`Stop: ${s.s.name}, ${Math.round(s.d/10)*10} m (${nums(s.s)})`:'Greater Malé'};
   const show=l=>$('hits').replaceChildren(...extra,...(l.length?l.map(x=>row(x.name,x.sub,COLORS[x.tag]||'#e5342b',x.tag||'pin',()=>choose(key,x))):[note('No places found')]));
   if(stops.length)show(stops);
-  timer=setTimeout(async()=>{try{const d=await(await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=4.18&lon=73.51&bbox=73.3,4,73.7,4.4`)).json();
+  timer=setTimeout(async()=>{try{const d=await(await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=4.18&lon=73.51&bbox=72.5,-0.8,73.9,7.2`)).json();
     if(mine===ask)show([...stops,...d.features.filter(f=>f.properties.name).map(f=>({tag:kind(f.properties),name:f.properties.name,p:f.geometry.coordinates,sub:nearby(f.geometry.coordinates)}))])
   }catch{if(mine===ask&&!stops.length)$('hits').replaceChildren(...extra,note('Place search isn’t responding. Try a bus stop name.'))}},350)};
 
